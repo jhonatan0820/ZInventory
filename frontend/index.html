@@ -66,9 +66,15 @@
   <div class="demo-dialog-card">
     <button type="button" id="btnCloseDemoDialog" class="demo-dialog-close" aria-label="Cerrar">×</button>
     <section id="demoRequestView">
-      <p class="demo-kicker">ENTORNO DE PRUEBA</p>
-      <h2 id="demoDialogTitle">Solicitar acceso demo</h2>
-      <p class="demo-dialog-copy">Se creará una cuenta con permisos de administrador. En este ambiente puedes crear, editar y borrar información para probar las funciones.</p>
+      <div class="demo-dialog-heading">
+        <span class="demo-dialog-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.4c0 4.7 3.2 7.8 7.5 9.6 4.3-1.8 7.5-4.9 7.5-9.6V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg>
+        </span>
+        <span class="demo-kicker">ENTORNO DE PRUEBA</span>
+      </div>
+      <h2 id="demoDialogTitle">Solicita tu acceso demo</h2>
+      <p class="demo-dialog-copy">Crea una cuenta de prueba para explorar las funciones de Inventorio.</p>
+      <div class="demo-notice"><strong>Permisos de administrador</strong><span>En este ambiente puedes crear, editar y eliminar datos. No ingreses información real o sensible.</span></div>
       <form id="demoAccessForm" novalidate>
         <div class="form-group">
           <label class="form-label" for="demoUsername">Usuario</label>
@@ -88,9 +94,15 @@
       </form>
     </section>
     <section id="demoSuccessView" hidden>
-      <p class="demo-kicker">ACCESO CREADO</p>
+      <div class="demo-dialog-heading">
+        <span class="demo-dialog-icon demo-dialog-icon-success" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>
+        </span>
+        <span class="demo-kicker">ACCESO CREADO</span>
+      </div>
       <h2>Ya puedes probar Inventorio</h2>
-      <p class="demo-dialog-copy">Este es un ambiente demo: puedes hacer cambios y deshacerlos para explorar el sistema. No ingreses datos reales o sensibles; la información de prueba puede restablecerse.</p>
+      <p class="demo-dialog-copy">Tu cuenta está lista. Puedes hacer cambios y explorar las funciones del sistema.</p>
+      <div class="demo-notice"><strong>Recuerda</strong><span>Este es un ambiente de prueba. La información puede restablecerse; evita ingresar datos reales o sensibles.</span></div>
       <button type="button" id="btnLoginDemo" class="btn btn-primary btn-block btn-lg">Entrar a la demo</button>
     </section>
   </div>
