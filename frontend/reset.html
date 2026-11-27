@@ -68,8 +68,19 @@
 <script src="./config.js"></script>
 <script src="./theme.js"></script>
 <script src="./ui.js"></script>
+<script src="./encrypted-transport.js?v=service-token-only-3"></script>
+<script src="./auth.js?v=role-aggregation-1"></script>
 <script>
-  const token = new URLSearchParams(window.location.search).get('token');
+  const token = new URLSearchParams(window.location.hash.slice(1)).get('token')
+    || new URLSearchParams(window.location.search).get('token');
+  const isActivation = Boolean(token && token.startsWith('ACT-'));
+  if (token) window.history.replaceState(null, '', window.location.pathname);
+  if (isActivation) {
+    document.title = 'Activar cuenta · Inventorio';
+    document.querySelector('.auth-title').textContent = 'Activa tu cuenta';
+    document.querySelector('.auth-sub').textContent = 'Define una contraseña para completar la activación';
+    document.querySelector('#btnReset .btn-label').textContent = 'Activar cuenta';
+  }
   const form = document.getElementById('resetForm');
   const pw1 = document.getElementById('password');
   const pw2 = document.getElementById('password2');
@@ -108,7 +119,7 @@
 
   function setLoading(loading) {
     btn.disabled = loading;
-    btnLabel.textContent = loading ? 'Procesando…' : 'Restablecer contraseña';
+    btnLabel.textContent = loading ? 'Procesando…' : (isActivation ? 'Activar cuenta' : 'Restablecer contraseña');
     if (loading) {
       const sp = document.createElement('span');
       sp.className = 'btn-spinner'; sp.id = '__spin';
@@ -155,8 +166,11 @@
         showToast(`Error: ${res.error}`, 'error');
         return;
       }
-      setMsg('Contraseña actualizada. Redirigiendo…', true);
-      showToast('Contraseña actualizada', 'success');
+      const message = res.activated
+        ? 'Cuenta activada y contraseña definida. Redirigiendo…'
+        : 'Contraseña actualizada. Redirigiendo…';
+      setMsg(message, true);
+      showToast(res.activated ? 'Cuenta activada' : 'Contraseña actualizada', 'success');
       setTimeout(() => { window.location.href = 'index.html'; }, 800);
     })
     .catch(() => {

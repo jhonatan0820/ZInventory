@@ -33,4 +33,5 @@ public class Usuario {
     public String getEmail() { return email; }
     public Integer getIdEstado() { return idEstado; }
     public void setPassword(String password) { this.password = password; }
+    public void setIdEstado(Integer idEstado) { this.idEstado = idEstado; }
 }

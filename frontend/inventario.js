@@ -6,6 +6,10 @@ let deleteMode = false;
 let creandoProducto = false;
 let categorias = [];
 let hintTallaTimer = null;
+let coloresCargados = false;
+let generosCargados = false;
+let coloresEnCarga = null;
+let generosEnCarga = null;
 const API_BASE = (typeof window !== 'undefined' && typeof window.API_BASE === 'string')
   ? window.API_BASE
   : '';
@@ -130,19 +134,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }, { passive: true });
   }
   /* ===================================================== 
-  sesion
-===================================================== */
-  apiFetch(`${API_BASE}/CheckSession`, {
-    credentials: 'include'
-  })
-  .then(r => {
-    if (r.status === 401) {
-      window.location.href = './index.html';
-    }
-  });
-
-
-  /* ===================================================== 
   ELEMENTOS
 ===================================================== */
   const grid         = document.getElementById('productosGrid');
@@ -183,11 +174,6 @@ document.addEventListener('DOMContentLoaded', () => {
   ===================================================== */
   cargarProductos();
   cargarCategorias();
-  cargarColores();
-  cargarFiltroProductos();
-  cargarFiltroCategorias();
-  cargarFiltroTallas(filtroCategoria.value);
-  cargarGeneros();
 
   if (modal) {
     modal.style.display = 'none';
@@ -297,15 +283,16 @@ document.addEventListener('DOMContentLoaded', () => {
       : productos;
 
     const usados = new Set();
-    filtroProductoMobile.innerHTML = '<option value="">Todos los productos</option>';
+    const options = ['<option value="">Todos los productos</option>'];
 
     lista.forEach(p => {
       const clave = normalizarClave(p.nomproducto);
       if (usados.has(clave)) return;
       usados.add(clave);
       const nombre = normalizarTexto(p.nomproducto);
-      filtroProductoMobile.innerHTML += `<option value="${clave}">${nombre}</option>`;
+      options.push(`<option value="${clave}">${nombre}</option>`);
     });
+    filtroProductoMobile.innerHTML = options.join('');
   }
 
   function cargarFiltroTallasMobile(idCategoria) {
@@ -465,31 +452,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-  window.logout = async function logout() {
-  const ok = await showConfirm('¿Deseas cerrar sesión?');
-  if (!ok) return;
-
-  apiFetch(`${API_BASE}/Logout`, {
-    method: 'POST',
-    credentials: 'include'
-  })
-  .then(r => {
-    if (!r.ok) throw new Error('Error logout');
-    return r.json();
-  })
-  .then(() => {
-      window.location.href = './index.html';
-  })
-  .catch(err => {
-    console.error(err);
-    showToast('Error cerrando sesión', 'error');
-  });
-}
-
 function cargarGeneros() {
-  apiFetch(`${API_BASE}/GetGeneros`)
+  if (generosCargados) return Promise.resolve();
+  if (generosEnCarga) return generosEnCarga;
+  generosEnCarga = apiFetch(`${API_BASE}/GetGeneros`)
     .then(r => r.json())
-    .then(data => renderGeneros(data));
+    .then(data => {
+      renderGeneros(data);
+      generosCargados = true;
+    })
+    .finally(() => { generosEnCarga = null; });
+  return generosEnCarga;
 }
 
   grid.addEventListener('click', async (e) => {
@@ -650,9 +623,7 @@ function cargarGeneros() {
         ventaRegistrada
           ? 'La venta quedó registrada, pero no se pudo actualizar el inventario en pantalla. Recarga para ver el stock actualizado.'
           : error.message,
-        'error',
-        5000,
-        'center'
+        'error'
       );
       return;
     }
@@ -672,6 +643,8 @@ function cargarGeneros() {
 
 
   btnNew.onclick = () => {
+    cargarColores();
+    cargarGeneros();
     resetModalProducto();
     modal.style.display = 'flex';
     nextStep(1);
@@ -761,14 +734,23 @@ function cargarGeneros() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ids })
     })
-    .then(r => r.json())
-    .then(() => {
+    .then(async response => {
+      const result = await response.json();
+      if (!response.ok || result.ok !== true) {
+        throw new Error(result.error || 'No tienes permiso para eliminar productos');
+      }
+      if (typeof result.eliminados !== 'number') {
+        throw new Error('El servidor no confirmó cuántos productos se eliminaron');
+      }
+      return result;
+    })
+    .then(result => {
       productos = productos.filter(p => !ids.includes(String(p.id_variante)));
       setDeleteMode(false);
       recalcularKPIs();
-      showToast('Productos eliminados', 'success');
+      showToast(`${result.eliminados} producto(s) eliminado(s)`, 'success');
     })
-    .catch(() => showToast('Error eliminando', 'error'));
+    .catch(error => showToast(error.message || 'Error eliminando productos', 'error'));
   };
 
   if (btnCancelDelete) {
@@ -784,7 +766,6 @@ function cargarGeneros() {
       .then(data => {
         productos = data;
         cargarFiltroProductos(filtroCategoria.value);
-        cargarFiltroCategorias();
         cargarFiltroTallas(filtroCategoria.value);
         render();
         sincronizarFiltrosMobile();
@@ -798,9 +779,8 @@ function cargarGeneros() {
      RENDER
   ===================================================== */
   function render() {
-  let lista = [...productos].sort(
-    (a, b) => Number(a.id_variante) - Number(b.id_variante)
-  );
+  // GetProductos ya devuelve las variantes ordenadas por ID desde SQL.
+  let lista = productos;
 
   const texto = searchInput.value.toLowerCase().trim();
   if (texto) {
@@ -858,7 +838,9 @@ function cargarGeneros() {
       return;
     }
 
-    lista.forEach(p => grid.appendChild(crearTarjetaProducto(p)));
+    const cards = document.createDocumentFragment();
+    lista.forEach(p => cards.appendChild(crearTarjetaProducto(p)));
+    grid.appendChild(cards);
   }
 
   function crearTarjetaProducto(p) {
@@ -1093,25 +1075,15 @@ function cargarFiltroTallas(idCategoria) {
 }
 
 
-function cargarFiltroCategorias() {
-  apiFetch(`${API_BASE}/GetCategorias`)
-    .then(r => r.json())
-    .then(data => {
-      categorias = data || [];
-      filtroCategoria.innerHTML = '<option value="">Todas las categorías</option>';
-
-      categorias.forEach(c => {
-        const nombre = c.nombre
-          .replace(/\b\w/g, l => l.toUpperCase()); // capitalizar bonito
-
-        filtroCategoria.innerHTML += `
-          <option value="${c.id_categoria}">
-            ${nombre}
-          </option>
-        `;
-      });
-      sincronizarFiltrosMobile();
-    });
+function cargarFiltroCategorias(data = categorias) {
+  categorias = Array.isArray(data) ? data : [];
+  const options = ['<option value="">Todas las categorías</option>'];
+  categorias.forEach(c => {
+    const nombre = c.nombre.replace(/\b\w/g, letter => letter.toUpperCase());
+    options.push(`<option value="${c.id_categoria}">${nombre}</option>`);
+  });
+  filtroCategoria.innerHTML = options.join('');
+  sincronizarFiltrosMobile();
 }
 
 function cargarFiltroProductos(idCategoria) {
@@ -1126,7 +1098,7 @@ function cargarFiltroProductos(idCategoria) {
       : productos;
 
     const usados = new Set();
-    filtroProducto.innerHTML = '<option value="">Todos los productos</option>';
+    const options = ['<option value="">Todos los productos</option>'];
 
     lista.forEach(p => {
       const clave = normalizarClave(p.nomproducto);
@@ -1135,12 +1107,9 @@ function cargarFiltroProductos(idCategoria) {
 
       const nombre = normalizarTexto(p.nomproducto);
 
-      filtroProducto.innerHTML += `
-        <option value="${clave}">
-          ${nombre}
-        </option>
-      `;
+      options.push(`<option value="${clave}">${nombre}</option>`);
     });
+    filtroProducto.innerHTML = options.join('');
     sincronizarFiltrosMobile();
     return;
   }
@@ -1149,17 +1118,12 @@ function cargarFiltroProductos(idCategoria) {
   apiFetch(`${API_BASE}/GetNombresProductos`)
     .then(r => r.json())
     .then(data => {
-      filtroProducto.innerHTML = '<option value="">Todos los productos</option>';
-
+      const options = ['<option value="">Todos los productos</option>'];
       data.forEach(p => {
         const nombre = normalizarTexto(p.nombre);
-
-        filtroProducto.innerHTML += `
-          <option value="${normalizarClave(p.nombre)}">
-            ${nombre}
-          </option>
-        `;
+        options.push(`<option value="${normalizarClave(p.nombre)}">${nombre}</option>`);
       });
+      filtroProducto.innerHTML = options.join('');
       sincronizarFiltrosMobile();
     });
 }
@@ -1292,7 +1256,11 @@ function actualizarBotonSeleccionTodas() {
   function cargarCategorias() {
   apiFetch(`${API_BASE}/GetCategorias`)
     .then(r => r.json())
-    .then(data => renderCategorias(data));
+    .then(data => {
+      categorias = Array.isArray(data) ? data : [];
+      renderCategorias(categorias);
+      cargarFiltroCategorias(categorias);
+    });
 }
 
   window.mostrarCrearCategoria = function () {
@@ -1405,15 +1373,20 @@ function renderGeneros(data) {
   /* =====================================================
      COLORES
   ===================================================== */
-  function cargarColores() {
-    apiFetch(`${API_BASE}/GetColores`)
+  function cargarColores(force = false) {
+    if (coloresCargados && !force) return Promise.resolve();
+    if (coloresEnCarga) return coloresEnCarga;
+    coloresEnCarga = apiFetch(`${API_BASE}/GetColores`)
       .then(r => r.json())
       .then(data => {
         colorSelect.innerHTML = '';
         data.forEach(c =>
           colorSelect.innerHTML += `<option value="${c.id_color}">${c.nombre}</option>`
         );
-      });
+        coloresCargados = true;
+      })
+      .finally(() => { coloresEnCarga = null; });
+    return coloresEnCarga;
   }
 
   window.mostrarCrearColor = () =>
@@ -1440,7 +1413,7 @@ function renderGeneros(data) {
       if (!response.ok || !result.ok) {
         throw new Error(result.error || 'No se pudo crear el color');
       }
-      cargarColores();
+      cargarColores(true);
       cerrarCrearColor();
       showToast('Color creado.', 'success');
     }).catch(error => showToast(error.message || 'Error de conexión', 'error'));

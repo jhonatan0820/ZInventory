@@ -11,6 +11,9 @@
   let columnas = [];
   let filas = [];
   let filasFiltradas = [];
+  const marcasPorIdProducto = new Map();
+  const marcasPorNombreProducto = new Map();
+  let marcasProductoPromise = Promise.resolve();
 
   /* =====================================================
     DOM READY
@@ -37,7 +40,10 @@
       });
 
     document.getElementById('btnDescargar')
-      .addEventListener('click', descargarCSV);
+      .addEventListener('click', descargarExcel);
+
+    document.getElementById('filtroMarca')
+      .addEventListener('change', aplicarFiltroMarca);
   });
 
   function configurarAvisoTallaMovil() {
@@ -106,6 +112,7 @@
     );
 
     cargarFiltroProductos();
+    cargarSelect('/GetMarcas', 'filtroMarca', 'nombre', 'nombre');
     cargarFiltroEstilos();
   }
 
@@ -132,54 +139,39 @@
   }
 
   async function cargarFiltroProductos() {
-    fetch('/GetProductos', {
+    marcasProductoPromise = fetch('/GetProductos', {
       credentials: 'include'
     })
-      .then(r => r.json())
+      .then(r => {
+        if (!r.ok) throw new Error('No se pudo cargar el catálogo de productos.');
+        return r.json();
+      })
       .then(data => {
         const select = document.getElementById('filtroProducto');
         select.innerHTML = '<option value="">Todos</option>';
-
-        const usados = new Set();
-
-        data.forEach(p => {
-          if (usados.has(p.id_producto)) return;
-          usados.add(p.id_producto);
-
-          const opt = document.createElement('option');
-          opt.value = p.id_producto;
-          opt.textContent = capitalizar(p.nomproducto);
-          select.appendChild(opt);
-        });
-      });
-  }
-  async function cargarFiltroProductos() {
-    fetch('/GetProductos', {
-      credentials: 'include'
-    })
-      .then(r => r.json())
-      .then(data => {
-        const select = document.getElementById('filtroProducto');
-        select.innerHTML = '<option value="">Todos</option>';
-
         const nombresUsados = new Set();
 
         data.forEach(p => {
-          // Normalizamos el nombre (quitar espacios y pasar a minúsculas) para comparar mejor
-          const nombreNormalizado = p.nomproducto.trim().toLowerCase();
+          const nombreProducto = String(p.nomproducto || '').trim();
+          const nombreNormalizado = normalizarFiltro(nombreProducto);
+          const marca = String(p.marca || '').trim();
+          if (p.id_producto != null && marca) marcasPorIdProducto.set(String(p.id_producto), marca);
+          if (nombreNormalizado && marca) {
+            if (!marcasPorNombreProducto.has(nombreNormalizado)) marcasPorNombreProducto.set(nombreNormalizado, new Set());
+            marcasPorNombreProducto.get(nombreNormalizado).add(marca);
+          }
 
           if (nombresUsados.has(nombreNormalizado)) return;
-          
+          if (!nombreNormalizado) return;
           nombresUsados.add(nombreNormalizado);
-
           const opt = document.createElement('option');
-          // Usamos el nombre como valor para que el procedimiento filtre por coincidencia de texto
-          opt.value = p.nomproducto; 
-          opt.textContent = capitalizar(p.nomproducto);
+          opt.value = nombreProducto;
+          opt.textContent = capitalizar(nombreProducto);
           select.appendChild(opt);
         });
       })
       .catch(err => console.error("Error al cargar productos:", err));
+    return marcasProductoPromise;
   }
 
 
@@ -341,14 +333,11 @@
 
       columnas = json.columns;
       filas = json.rows;
-      filasFiltradas = [...json.rows];
+      await marcasProductoPromise;
+      aplicarFiltroMarca();
 
       // Renderizado
-      renderTabla(columnas, filas);
-      calcularTotales(filas);
-
       document.getElementById('tableWrapper').style.display = 'block';
-      document.getElementById('btnDescargar').disabled = false;
 
     } catch (e) {
       console.error("Error capturado:", e);
@@ -358,6 +347,61 @@
       progressBar.style.display = 'none';
       btnGenerar.disabled = false;
     }
+  }
+
+  function normalizarFiltro(value) {
+    return String(value ?? '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+  }
+
+  function aplicarFiltroMarca(showMissingBrand = true) {
+    if (!columnas.length) return;
+    let filterIssue = false;
+    const selectedBrand = document.getElementById('filtroMarca').value;
+    if (!selectedBrand) {
+      filasFiltradas = [...filas];
+    } else {
+      const wanted = normalizarFiltro(selectedBrand);
+      const hasBrand = columnas.some(column => normalizarFiltro(column).replace(/[^a-z0-9]/g, '').includes('marca'));
+      const hasProductId = columnas.some(column => normalizarFiltro(column).replace(/[^a-z0-9]/g, '').includes('idproducto'));
+      const hasProductName = columnas.some(column => {
+        const key = normalizarFiltro(column).replace(/[^a-z0-9]/g, '');
+        return key === 'producto' || key === 'nomproducto' || (key.includes('producto') && !key.includes('id'));
+      });
+      filasFiltradas = filas.filter(row => normalizarFiltro(marcaDeFila(row)) === wanted);
+      if (!hasBrand && !hasProductId && !hasProductName && showMissingBrand) {
+        filterIssue = true;
+      }
+    }
+
+    renderTabla(columnas, filasFiltradas);
+    calcularTotales(filasFiltradas);
+    document.getElementById('totalRegistros').textContent = `${filasFiltradas.length.toLocaleString('es-CO')} registros`;
+    document.getElementById('btnDescargar').disabled = filasFiltradas.length === 0;
+    document.getElementById('error').textContent = filterIssue
+      ? 'No fue posible aplicar el filtro: el reporte no identifica el producto ni su marca.'
+      : '';
+  }
+
+  function marcaDeFila(row) {
+    const brandColumn = columnas.find(column => normalizarFiltro(column).replace(/[^a-z0-9]/g, '').includes('marca'));
+    const idColumn = columnas.find(column => normalizarFiltro(column).replace(/[^a-z0-9]/g, '').includes('idproducto'));
+    const productColumn = columnas.find(column => {
+      const key = normalizarFiltro(column).replace(/[^a-z0-9]/g, '');
+      return key === 'producto' || key === 'nomproducto' || (key.includes('producto') && !key.includes('id'));
+    });
+    let brand = brandColumn ? row[brandColumn] : null;
+    if (!brand && idColumn) brand = marcasPorIdProducto.get(String(row[idColumn]));
+    if (!brand && productColumn) {
+      const brands = marcasPorNombreProducto.get(normalizarFiltro(row[productColumn]));
+      if (brands?.size === 1) brand = [...brands][0];
+      else if (brands?.has(document.getElementById('filtroMarca').value)) brand = document.getElementById('filtroMarca').value;
+    }
+    return brand ?? '';
+  }
+
+  function columnasVisibles() {
+    return columnas.some(column => normalizarFiltro(column).replace(/[^a-z0-9]/g, '').includes('marca'))
+      ? columnas : [...columnas, 'Marca'];
   }
 
 
@@ -370,7 +414,8 @@
 
     // 1. Renderizar Encabezados
     thead.innerHTML = '';
-    columnas.forEach(col => {
+    const visibleColumns = columnasVisibles();
+    visibleColumns.forEach(col => {
       const th = document.createElement('th');
       th.textContent = col;
       thead.appendChild(th);
@@ -383,10 +428,12 @@
       
       // IMPORTANTE: En lugar de row.forEach, recorremos las columnas 
       // y buscamos ese valor dentro del objeto 'row'
-      columnas.forEach(col => {
+      visibleColumns.forEach(col => {
         const td = document.createElement('td');
         // Accedemos a la propiedad del objeto usando el nombre de la columna
-        td.textContent = row[col] !== null ? row[col] : 'N/A';
+        const value = col === 'Marca' && !Object.prototype.hasOwnProperty.call(row, col)
+          ? marcaDeFila(row) : row[col];
+        td.textContent = value !== null && value !== undefined && value !== '' ? value : 'N/A';
         tr.appendChild(td);
       });
 
@@ -403,8 +450,8 @@
     let totalVenta = 0;
 
     filas.forEach(row => {
-      const cantidad = parseInt(row["Cantidad"]) || 0;
-      const totalFila = parseFloat(row["Total"].replace(/\./g, '')) || 0;
+      const cantidad = parseLocaleNumber(row["Cantidad"]);
+      const totalFila = parseLocaleNumber(row["Total"]);
 
       totalStock += cantidad;
       totalVenta += totalFila;
@@ -414,32 +461,37 @@
     document.getElementById('totalValor').textContent = '$ ' + totalVenta.toLocaleString('de-DE');
   }
 
+  function parseLocaleNumber(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+    let normalized = String(value ?? '').replace(/[^\d,.-]/g, '');
+    const comma = normalized.lastIndexOf(',');
+    const dot = normalized.lastIndexOf('.');
+    if (comma >= 0 && dot >= 0) {
+      normalized = comma > dot
+        ? normalized.replace(/\./g, '').replace(',', '.')
+        : normalized.replace(/,/g, '');
+    } else if (comma >= 0) {
+      normalized = /,\d{1,2}$/.test(normalized) ? normalized.replace(',', '.') : normalized.replace(/,/g, '');
+    } else if ((normalized.match(/\./g) || []).length > 1) {
+      normalized = normalized.replace(/\./g, '');
+    }
+    const parsed = Number(normalized);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
 
   /* =====================================================
-    CSV
+    EXCEL
   ===================================================== */
-  function descargarCSV() {
+  function descargarExcel() {
     if (!filasFiltradas.length) return;
-
-    const csv = [
-      columnas.join(','),
-      ...filasFiltradas.map(row =>
-        columnas.map(col => {
-          const value = row[col] ?? '';
-          return `"${String(value).replace(/"/g, '""')}"`;
-        }).join(',')
-      )
-    ].join('\n');
-
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'informacion_general.csv';
-    a.click();
-
-    URL.revokeObjectURL(url);
+    const exportColumns = columnasVisibles();
+    const rows = filasFiltradas.map(row => exportColumns.map(column =>
+      column === 'Marca' && !Object.prototype.hasOwnProperty.call(row, column) ? marcaDeFila(row) : row[column] ?? ''));
+    window.exportToExcel({
+      fileName: `reporte-inventario-${new Date().toISOString().slice(0, 10)}.xlsx`,
+      sheetName: 'Inventario', columns: exportColumns, rows,
+    });
   }
 
   /* =====================================================

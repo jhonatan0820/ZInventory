@@ -39,13 +39,22 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 4 5-6"/></svg>
         Reportes
       </a>
+      <a href="./movimientos.html" class="nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-7"/><path d="M17 6h2v2"/></svg>
+        Ventas y compras
+      </a>
+      <a href="./parametrizacion.html" class="nav-link" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.02a1.7 1.7 0 0 0-1.72.86l-.04.07h-3.4l-.04-.07a1.7 1.7 0 0 0-1.72-.86l-.08.02-1.7-2.94.06-.06A1.7 1.7 0 0 0 9.72 15l-.08-.04v-3.4l.08-.04a1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.7-2.94.08.02a1.7 1.7 0 0 0 1.72-.86l.04-.07h3.4l.04.07a1.7 1.7 0 0 0 1.72.86l.08-.02 1.7 2.94-.06.06a1.7 1.7 0 0 0-.34 1.88l.08.04v3.4z"/></svg>
+        Parametrización
+      </a>
+      <a href="./usuarios.html" class="nav-link" hidden><span aria-hidden="true">♙</span> Gestión de usuarios</a>
     </nav>
 
     <div class="sidebar-footer">
-      <div class="avatar" aria-hidden="true">U</div>
+      <div class="avatar" id="userAvatar" aria-hidden="true">U</div>
       <div class="sidebar-user">
-        <strong>Usuario</strong>
-        <small>Sesión activa</small>
+        <strong id="userName">Usuario</strong>
+        <small data-user-role>Rol no disponible</small>
       </div>
       <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Cambiar tema"></button>
       <a href="./inventario.html" class="btn btn-ghost btn-icon" title="Volver al inventario" aria-label="Volver al inventario">
@@ -66,7 +75,7 @@
       <div class="page-header-row">
         <div class="page-title-block">
           <h1>Reporte de inventario</h1>
-          <p>Filtra por categoría, género, producto, talla o estilo y descarga los resultados.</p>
+          <p>Filtra por categoría, género, producto, marca, talla o estilo y descarga los resultados en Excel.</p>
         </div>
         <div class="page-actions">
           <a class="btn btn-secondary" href="./inventario.html" id="btnVolver">
@@ -100,6 +109,13 @@
           <label for="filtroProducto">Producto</label>
           <select id="filtroProducto">
             <option value="">Todos</option>
+          </select>
+        </div>
+
+        <div class="filtro">
+          <label for="filtroMarca">Marca</label>
+          <select id="filtroMarca">
+            <option value="">Todas las marcas</option>
           </select>
         </div>
 
@@ -140,7 +156,7 @@
       <div class="top-bar">
         <span id="totalRegistros" class="muted"></span>
         <button id="btnDescargar" type="button" disabled>
-          Descargar
+          Descargar Excel
         </button>
       </div>
 
@@ -164,7 +180,10 @@
 <script src="./config.js"></script>
 <script src="./theme.js"></script>
 <script src="./ui.js"></script>
-<script src="./InformationGeneral.js"></script>
+<script src="./encrypted-transport.js?v=service-token-only-3"></script>
+<script src="./excel-export.js?v=xlsx-1"></script>
+<script src="./auth.js?v=role-aggregation-1"></script>
+<script src="./InformationGeneral.js?v=brand-excel-1"></script>
 <script>
   // Sidebar mobile
   (function () {
@@ -191,3 +210,4 @@
 </script>
 </body>
 </html>
+

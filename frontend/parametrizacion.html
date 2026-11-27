@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Parametrización · Inventorio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./parametrizacion.css?v=inventory-loader-1">
+</head>
+<body>
+<!-- Indicador global de carga, igual al de Inventario -->
+<div id="loadingOverlay" class="loading-overlay" aria-hidden="true">
+  <div class="loading-box">
+    <div class="spinner" aria-hidden="true"></div>
+    <div>Cargando…</div>
+  </div>
+</div>
+<div class="app-shell">
+  <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+  <aside id="sidebar" class="sidebar" aria-label="Navegación principal">
+    <div class="sidebar-header">
+      <svg class="sidebar-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 7 12 3 4 7v10l8 4 8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg>
+      <div class="sidebar-brand"><strong>Inventorio</strong><small>Dotaciones Zambrano</small></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">General</div>
+      <a href="./inventario.html" class="nav-link"><span aria-hidden="true">▦</span> Inventario</a>
+      <a href="./InformationGeneral.html" class="nav-link" hidden><span aria-hidden="true">▥</span> Reportes</a>
+      <a href="./movimientos.html" class="nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-7"/><path d="M17 6h2v2"/></svg>
+        Ventas y compras
+      </a>
+      <a href="./parametrizacion.html" class="nav-link active" aria-current="page"><span aria-hidden="true">⚙</span> Parametrización</a>
+      <a href="./usuarios.html" class="nav-link" hidden><span aria-hidden="true">♙</span> Gestión de usuarios</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="avatar" id="userAvatar" aria-hidden="true">U</div>
+      <div class="sidebar-user"><strong id="userName">Usuario</strong><small data-user-role>Rol no disponible</small></div>
+      <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Cambiar tema"></button>
+      <button id="btnLogout" class="btn btn-ghost btn-icon" title="Cerrar sesión" aria-label="Cerrar sesión"><span aria-hidden="true">↪</span></button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <button class="hamburger" id="btnHamburger" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+      <div class="topbar-title">Parametrización</div>
+    </div>
+    <header class="page-header">
+      <div class="page-header-row">
+        <div class="page-title-block"><h1>Parametrización</h1><p>Administra las opciones disponibles en los catálogos del inventario.</p></div>
+        <div class="page-actions"><a class="btn btn-secondary" href="./inventario.html">Volver al inventario</a></div>
+      </div>
+    </header>
+    <main class="page-body">
+      <section id="catalogHome" aria-labelledby="catalogHeading">
+        <div class="param-section-heading"><div><h2 id="catalogHeading">Parametrizaciones disponibles</h2><p>Selecciona una para administrar sus opciones.</p></div></div>
+        <div id="catalogCards" class="parameter-cards" aria-live="polite"></div>
+      </section>
+
+      <section id="catalogDetail" class="parameter-detail" hidden aria-labelledby="detailTitle">
+        <div class="param-section-heading detail-heading">
+          <div><button type="button" id="backToCatalogs" class="btn btn-ghost parameter-back">← Todas las parametrizaciones</button><h2 id="detailTitle"></h2><p id="detailDescription"></p></div>
+        </div>
+        <form id="addParameterForm" class="parameter-add-form">
+          <div class="parameter-inputs">
+            <label class="parameter-field"><span id="nameLabel">Nombre</span><input id="newParameterName" name="nombre" maxlength="120" autocomplete="off" placeholder="Escribe el nombre"></label>
+            <label id="categoryField" class="parameter-field" hidden><span>Categoría</span><select id="categorySelect" name="idCategoria"></select></label>
+            <label id="genderField" class="parameter-field" hidden><span>Género</span><select id="genderSelect" name="idGenero"></select></label>
+            <label id="brandField" class="parameter-field" hidden><span>Marca</span><select id="brandSelect" name="idMarca"></select></label>
+          </div>
+          <button class="btn btn-primary" type="submit">Agregar</button>
+        </form>
+        <div class="parameter-list-heading"><h3>Opciones</h3><span id="itemCount" class="parameter-count"></span></div>
+        <div id="sizeFilters" class="parameter-filters" hidden aria-label="Filtros de tallas">
+          <label class="parameter-field"><span>Filtrar por categoría</span><select id="sizeCategoryFilter"></select></label>
+          <label class="parameter-field"><span>Filtrar por género</span><select id="sizeGenderFilter"></select></label>
+        </div>
+        <div id="parameterItems" class="parameter-items" aria-live="polite"></div>
+        <p id="emptyParameters" class="parameter-empty" hidden>No hay opciones en esta parametrización.</p>
+      </section>
+    </main>
+  </div>
+</div>
+<script src="./config.js"></script>
+<script src="./theme.js"></script>
+<script src="./ui.js"></script>
+<script src="./encrypted-transport.js?v=service-token-only-3"></script>
+<script src="./auth.js?v=role-aggregation-1"></script>
+<script src="./parametrizacion.js?v=role-aggregation-1"></script>
+<script>
+  document.getElementById('btnHamburger')?.addEventListener('click', () => {
+    const sidebar = document.getElementById('sidebar');
+    sidebar?.classList.toggle('is-open');
+    document.getElementById('sidebarBackdrop')?.classList.toggle('is-visible');
+  });
+  document.getElementById('sidebarBackdrop')?.addEventListener('click', () => {
+    document.getElementById('sidebar')?.classList.remove('is-open');
+    document.getElementById('sidebarBackdrop')?.classList.remove('is-visible');
+  });
+</script>
+</body>
+</html>
+

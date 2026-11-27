@@ -5,8 +5,8 @@ spring:
   # El archivo application-secrets.yml esta en .gitignore.
   config:
     import:
-      - "optional:file:./backend-java/application-secrets.yml"
-      - "optional:file:./application-secrets.yml"
+      - "optional:file:./backend-java/config/application-secrets.yml"
+      - "optional:file:./config/application-secrets.yml"
   thymeleaf:
     prefix: classpath:/templates/
     suffix: .html
@@ -45,7 +45,14 @@ voice-assistant:
 
 app:
   # Base URL del frontend, usada para el enlace de recuperacion en el correo.
-  reset-base-url: ${RESET_BASE_URL:http://localhost:8080}
+  reset-base-url: ${RESET_BASE_URL:https://zinventory-dev.dotacioneszambrano.com}
+  mail-service:
+    base-url: ${MAIL_SERVICE_URL:https://mailservice.dotacioneszambrano.com}
+  token-service:
+    base-url: ${TOKEN_SERVICE_URL:https://tokenservice.dotacioneszambrano.com}
+    request-token: ${TOKEN_SERVICE_REQUEST_TOKEN:}
+  demo-access:
+    enabled: false
   # Datos de la empresa para el reporte PDF (no sensibles)
   report:
     company-name: ${REPORT_COMPANY_NAME:Nombre de la empresa}

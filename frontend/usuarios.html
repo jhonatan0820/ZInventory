@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestión de usuarios · Inventorio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./usuarios.css?v=users-module-2">
+</head>
+<body>
+<div class="app-shell">
+  <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+  <aside id="sidebar" class="sidebar" aria-label="Navegación principal">
+    <div class="sidebar-header">
+      <svg class="sidebar-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 7 12 3 4 7v10l8 4 8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg>
+      <div class="sidebar-brand"><strong>Inventorio</strong><small>Dotaciones Zambrano</small></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">General</div>
+      <a href="./inventario.html" class="nav-link"><span aria-hidden="true">▦</span> Inventario</a>
+      <a href="./InformationGeneral.html" class="nav-link" hidden><span aria-hidden="true">▥</span> Reportes</a>
+      <a href="./movimientos.html" class="nav-link"><span aria-hidden="true">▤</span> Ventas y compras</a>
+      <a href="./parametrizacion.html" class="nav-link" hidden><span aria-hidden="true">⚙</span> Parametrización</a>
+      <a href="./usuarios.html" class="nav-link active" aria-current="page"><span aria-hidden="true">♙</span> Gestión de usuarios</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="avatar" id="userAvatar" aria-hidden="true">U</div>
+      <div class="sidebar-user"><strong id="userName">Usuario</strong><small data-user-role>Rol no disponible</small></div>
+      <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Cambiar tema"></button>
+      <button id="btnLogout" class="btn btn-ghost btn-icon" title="Cerrar sesión" aria-label="Cerrar sesión"><span aria-hidden="true">↪</span></button>
+    </div>
+  </aside>
+
+  <div class="main-content users-main">
+    <div class="topbar">
+      <button class="hamburger" id="btnHamburger" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+      <div class="topbar-title">Gestión de usuarios</div>
+    </div>
+    <header class="page-header users-page-header">
+      <div class="page-header-row">
+        <div class="page-title-block"><span class="users-eyebrow">ADMINISTRACIÓN</span><h1>Gestión de usuarios</h1><p>Crea cuentas, asigna permisos y administra el acceso.</p></div>
+      </div>
+    </header>
+    <main class="page-body users-content">
+      <section class="users-create-panel" aria-labelledby="createUserTitle">
+        <div class="users-section-title"><div><span class="users-kicker">NUEVA CUENTA</span><h2 id="createUserTitle">Crear usuario</h2><p>La cuenta quedará activa cuando la persona siga el enlace y defina su contraseña.</p></div><span class="users-title-icon" aria-hidden="true">＋</span></div>
+        <form id="createUserForm" class="users-form" novalidate>
+          <label class="users-field"><span>Nombre de usuario</span><input id="username" name="usuario" autocomplete="off" minlength="3" maxlength="50" placeholder="Ej. maria.gomez" required><small>3 a 50 caracteres; letras, números, punto, guion o guion bajo.</small></label>
+          <label class="users-field"><span>Correo electrónico</span><input id="email" name="email" type="email" autocomplete="email" maxlength="190" placeholder="nombre@empresa.com" required></label>
+          <fieldset class="users-roles"><legend>Roles y permisos</legend><p>Puedes asignar más de un rol a la cuenta.</p>
+            <div class="users-role-grid">
+              <label class="users-role-option"><input type="checkbox" name="roleIds" value="1"><span><strong>Administrador</strong><small>Acceso completo</small></span></label>
+              <label class="users-role-option"><input type="checkbox" name="roleIds" value="2"><span><strong>Consulta</strong><small>Lectura de reportes</small></span></label>
+              <label class="users-role-option"><input type="checkbox" name="roleIds" value="3"><span><strong>Ingresos</strong><small>Registro de productos</small></span></label>
+              <label class="users-role-option"><input type="checkbox" name="roleIds" value="4"><span><strong>Ventas</strong><small>Salida de inventario</small></span></label>
+              <label class="users-role-option"><input type="checkbox" name="roleIds" value="5"><span><strong>Jefe de stock</strong><small>Inventario y movimientos</small></span></label>
+            </div>
+          </fieldset>
+          <p id="createUserError" class="users-form-error" role="alert" hidden></p>
+          <button id="createUserButton" class="btn btn-primary users-submit" type="submit"><span aria-hidden="true">＋</span> Crear cuenta y enviar invitación</button>
+        </form>
+      </section>
+
+      <section class="users-list-panel" aria-labelledby="usersListTitle">
+        <div class="users-section-title users-list-heading"><div><span class="users-kicker">CUENTAS ACTIVAS</span><h2 id="usersListTitle">Usuarios activos</h2><p id="usersCount">Cargando usuarios…</p></div><button id="refreshUsers" class="btn btn-secondary users-refresh" type="button" aria-label="Actualizar lista" title="Actualizar">↻</button></div>
+        <div id="usersStatus" class="users-status" role="status" aria-live="polite" hidden></div>
+        <div class="users-table-wrap"><table class="users-table"><thead><tr><th>Usuario</th><th>Correo</th><th>Roles</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="usersRows"></tbody></table></div>
+        <div id="usersEmpty" class="users-empty" hidden>No hay usuarios activos.</div>
+      </section>
+    </main>
+  </div>
+</div>
+<div id="loadingOverlay" class="loading-overlay" aria-hidden="true"><div class="loading-box"><div class="spinner" aria-hidden="true"></div><div>Procesando…</div></div></div>
+<script src="./config.js"></script>
+<script src="./theme.js"></script>
+<script src="./ui.js"></script>
+<script src="./encrypted-transport.js?v=service-token-only-3"></script>
+<script src="./auth.js?v=role-aggregation-1"></script>
+<script src="./usuarios.js?v=users-module-3"></script>
+<script>
+  document.getElementById('btnHamburger')?.addEventListener('click', () => {
+    const sidebar = document.getElementById('sidebar');
+    sidebar?.classList.toggle('is-open');
+    document.getElementById('sidebarBackdrop')?.classList.toggle('is-visible');
+  });
+  document.getElementById('sidebarBackdrop')?.addEventListener('click', () => {
+    document.getElementById('sidebar')?.classList.remove('is-open');
+    document.getElementById('sidebarBackdrop')?.classList.remove('is-visible');
+  });
+</script>
+</body>
+</html>

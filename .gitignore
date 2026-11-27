@@ -1,6 +1,5 @@
 # === Secretos ===
-**/application-secrets.yml
-**/application-secrets.yaml
+backend-java/config/application-secrets.yml
 .env
 .env.*
 !.env.example

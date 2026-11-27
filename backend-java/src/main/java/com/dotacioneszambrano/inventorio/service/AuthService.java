@@ -5,6 +5,8 @@ import com.dotacioneszambrano.inventorio.entity.Usuario;
 import com.dotacioneszambrano.inventorio.exception.ApiException;
 import com.dotacioneszambrano.inventorio.repository.PasswordResetRepository;
 import com.dotacioneszambrano.inventorio.repository.UsuarioRepository;
+import com.dotacioneszambrano.inventorio.repository.UserRoleRepository;
+import com.dotacioneszambrano.inventorio.security.AuthenticatedUser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -13,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -22,30 +25,38 @@ public class AuthService {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordResetRepository passwordResetRepository;
+    private final UserRoleRepository userRoleRepository;
     private final PasswordHashService passwordHashService;
     private final MailService mailService;
 
     public AuthService(UsuarioRepository usuarioRepository,
                        PasswordResetRepository passwordResetRepository,
+                       UserRoleRepository userRoleRepository,
                        PasswordHashService passwordHashService,
                        MailService mailService) {
         this.usuarioRepository = usuarioRepository;
         this.passwordResetRepository = passwordResetRepository;
+        this.userRoleRepository = userRoleRepository;
         this.passwordHashService = passwordHashService;
         this.mailService = mailService;
     }
 
     @Transactional
-    public Long login(String usuario, String password) {
+    public AuthenticatedUser login(String usuario, String password) {
         if (usuario == null || usuario.isBlank() || password == null || password.isBlank()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Completa todos los campos");
         }
-        Usuario account = usuarioRepository.findByUsuario(usuario)
+        Usuario account = usuarioRepository.findByUsuarioAndIdEstado(usuario, 1)
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Credenciales inválidas"));
         if (!passwordHashService.matches(password, account.getPassword())) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Credenciales inválidas");
         }
-        return account.getIdUsuario();
+        List<Integer> roleIds = userRoleRepository.findActiveRoleIds(account.getIdUsuario()).stream()
+                .distinct().sorted().toList();
+        if (roleIds.isEmpty()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "El usuario no tiene roles activos asignados");
+        }
+        return new AuthenticatedUser(account.getIdUsuario(), account.getUsuario(), roleIds);
     }
 
     @Transactional
@@ -73,7 +84,7 @@ public class AuthService {
     }
 
     @Transactional
-    public void resetPassword(String token, String password) {
+    public boolean resetPassword(String token, String password) {
         if (token == null || token.isBlank() || password == null || password.isBlank()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Datos incompletos");
         }
@@ -83,9 +94,14 @@ public class AuthService {
         Usuario account = usuarioRepository.findById(reset.getIdUsuario())
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.BAD_REQUEST, "Token inválido o expirado"));
+        boolean activationToken = token.startsWith("ACT-");
+        if (activationToken && account.getIdEstado() != null && account.getIdEstado() == 2) {
+            account.setIdEstado(1);
+        }
         account.setPassword(passwordHashService.encode(password));
         usuarioRepository.save(account);
         reset.setIdEstado(3);
         passwordResetRepository.save(reset);
+        return activationToken;
     }
 }

@@ -47,20 +47,29 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7 12 3 4 7v10l8 4 8-4V7z"/><path d="M4 7l8 4 8-4"/></svg>
         Inventario
       </a>
-      <a href="./InformationGeneral.html" class="nav-link">
+      <a href="./InformationGeneral.html" class="nav-link" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 4 5-6"/></svg>
         Reportes
       </a>
+      <a href="./movimientos.html" class="nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-7"/><path d="M17 6h2v2"/></svg>
+        Ventas y compras
+      </a>
+      <a href="./parametrizacion.html" class="nav-link" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.02a1.7 1.7 0 0 0-1.72.86l-.04.07h-3.4l-.04-.07a1.7 1.7 0 0 0-1.72-.86l-.08.02-1.7-2.94.06-.06A1.7 1.7 0 0 0 9.72 15l-.08-.04v-3.4l.08-.04a1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.7-2.94.08.02a1.7 1.7 0 0 0 1.72-.86l.04-.07h3.4l.04.07a1.7 1.7 0 0 0 1.72.86l.08-.02 1.7 2.94-.06.06a1.7 1.7 0 0 0-.34 1.88l.08.04v3.4z"/></svg>
+        Parametrización
+      </a>
+      <a href="./usuarios.html" class="nav-link" hidden><span aria-hidden="true">♙</span> Gestión de usuarios</a>
     </nav>
 
     <div class="sidebar-footer">
       <div class="avatar" id="userAvatar" aria-hidden="true">U</div>
       <div class="sidebar-user">
         <strong id="userName">Usuario</strong>
-        <small>Sesión activa</small>
+        <small data-user-role>Rol no disponible</small>
       </div>
       <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Cambiar tema"></button>
-      <button id="btnLogout" class="btn btn-ghost btn-icon" onclick="logout()" title="Cerrar sesión" aria-label="Cerrar sesión">
+      <button id="btnLogout" class="btn btn-ghost btn-icon" title="Cerrar sesión" aria-label="Cerrar sesión">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
       </button>
     </div>
@@ -93,7 +102,7 @@
           </div>
           <div id="filtrosResumen" class="filtros-resumen" aria-live="polite" hidden></div>
           <div class="inventory-header-buttons">
-            <button id="btnDelete" class="btn btn-danger-soft" type="button">
+            <button id="btnDelete" class="btn btn-danger-soft" type="button" hidden>
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>
               Eliminar
             </button>
@@ -422,7 +431,9 @@
 <script src="config.js"></script>
 <script src="theme.js"></script>
 <script src="ui.js"></script>
-<script src="inventario.js?v=voice-panel-1"></script>
+<script src="encrypted-transport.js?v=service-token-only-3"></script>
+<script src="auth.js?v=role-aggregation-1"></script>
+<script src="inventario.js?v=logout-central-1"></script>
 <script src="voice-assistant/voice-assistant.js?v=voice-panel-15"></script>
 <script>
   // Sidebar mobile
@@ -448,19 +459,7 @@
     sidebar.querySelectorAll('.nav-link').forEach(a => a.addEventListener('click', close));
   })();
 
-  // Rellenar avatar/username desde CheckSession (no rompe si falla)
-  fetch('/CheckSession', { credentials: 'include' })
-    .then(r => r.ok ? r.json() : null)
-    .then(res => {
-      if (!res || !res.usuario) return;
-      const u = res.usuario;
-      const nombre = u.nombre || u.usuario || u.username || u.email || 'Usuario';
-      const nameEl = document.getElementById('userName');
-      const av = document.getElementById('userAvatar');
-      if (nameEl) nameEl.textContent = nombre;
-      if (av) av.textContent = (nombre[0] || 'U').toUpperCase();
-    })
-    .catch(() => {});
 </script>
 </body>
 </html>
+

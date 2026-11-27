@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f1f0ec">
+  <title>Ventas y compras · Inventorio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./movimientos.css?v=movements-2">
+</head>
+<body>
+<div class="app-shell">
+  <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+  <aside id="sidebar" class="sidebar" aria-label="Navegación principal">
+    <div class="sidebar-header">
+      <svg class="sidebar-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7 12 3 4 7v10l8 4 8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg>
+      <div class="sidebar-brand"><strong>Inventorio</strong><small>Dotaciones Zambrano</small></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">General</div>
+      <a href="./inventario.html" class="nav-link"><span aria-hidden="true">▦</span> Inventario</a>
+      <a href="./InformationGeneral.html" class="nav-link" hidden><span aria-hidden="true">▥</span> Reportes</a>
+      <a href="./movimientos.html" class="nav-link active" aria-current="page"><span aria-hidden="true">↗</span> Ventas y compras</a>
+      <a href="./parametrizacion.html" class="nav-link" hidden><span aria-hidden="true">⚙</span> Parametrización</a>
+      <a href="./usuarios.html" class="nav-link" hidden><span aria-hidden="true">♙</span> Gestión de usuarios</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="avatar" id="userAvatar" aria-hidden="true">U</div>
+      <div class="sidebar-user"><strong id="userName">Usuario</strong><small data-user-role>Rol no disponible</small></div>
+      <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Cambiar tema"></button>
+      <button id="btnLogout" class="btn btn-ghost btn-icon" title="Cerrar sesión" aria-label="Cerrar sesión"><span aria-hidden="true">↪</span></button>
+    </div>
+  </aside>
+
+  <main class="main-content movements-main">
+    <div class="topbar">
+      <button class="hamburger" id="btnHamburger" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+      <div class="topbar-title">Ventas y compras</div>
+    </div>
+    <header class="page-header">
+      <div class="page-header-row">
+        <div class="page-title-block">
+          <h1>Ventas y compras</h1>
+        </div>
+        <div class="page-actions movement-header-actions">
+          <span id="lastUpdated" class="last-updated">Actualizando datos…</span>
+          <button class="btn btn-secondary" id="btnExportar" type="button"><span aria-hidden="true">↓</span> Descargar Excel</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-body movements-content">
+      <section class="movements-filters movement-panel" aria-label="Filtros de ventas y compras">
+        <div class="filter-heading">
+          <div><h2>Explorar periodo</h2><p>Elige fechas rápidas o define un rango personalizado.</p></div>
+          <span class="filter-hint" aria-hidden="true">Los resultados se actualizan al aplicar</span>
+        </div>
+        <div class="quick-ranges" role="group" aria-label="Periodos rápidos">
+          <button type="button" class="range-chip" data-range="30">30 días</button>
+          <button type="button" class="range-chip" data-range="90">3 meses</button>
+          <button type="button" class="range-chip is-active" data-range="6m">6 meses</button>
+          <button type="button" class="range-chip" data-range="year">Este año</button>
+        </div>
+        <div class="filter-controls">
+          <div class="movement-field">
+            <label id="desdeLabel" for="desdeTrigger">Desde</label>
+            <div class="calendar-picker" data-for="desde">
+              <input id="desde" type="date" tabindex="-1" aria-hidden="true">
+              <button id="desdeTrigger" type="button" class="date-trigger" aria-labelledby="desdeLabel desdeText" aria-controls="desdeCalendar" aria-haspopup="dialog" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+                <span id="desdeText" class="date-trigger-text">Seleccionar fecha</span><span class="date-trigger-caret" aria-hidden="true">▾</span>
+              </button>
+              <div id="desdeCalendar" class="calendar-popover" role="dialog" aria-label="Seleccionar fecha inicial" hidden>
+                <div class="calendar-header"><button type="button" class="calendar-step" data-step="-1" aria-label="Mes anterior">‹</button><strong class="calendar-month"></strong><button type="button" class="calendar-step" data-step="1" aria-label="Mes siguiente">›</button></div>
+                <div class="calendar-weekdays" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                <div class="calendar-days"></div>
+                <div class="calendar-footer"><button type="button" class="calendar-today">Ir a hoy</button><button type="button" class="calendar-close">Listo</button></div>
+              </div>
+            </div>
+          </div>
+          <div class="movement-field">
+            <label id="hastaLabel" for="hastaTrigger">Hasta</label>
+            <div class="calendar-picker" data-for="hasta">
+              <input id="hasta" type="date" tabindex="-1" aria-hidden="true">
+              <button id="hastaTrigger" type="button" class="date-trigger" aria-labelledby="hastaLabel hastaText" aria-controls="hastaCalendar" aria-haspopup="dialog" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+                <span id="hastaText" class="date-trigger-text">Seleccionar fecha</span><span class="date-trigger-caret" aria-hidden="true">▾</span>
+              </button>
+              <div id="hastaCalendar" class="calendar-popover" role="dialog" aria-label="Seleccionar fecha final" hidden>
+                <div class="calendar-header"><button type="button" class="calendar-step" data-step="-1" aria-label="Mes anterior">‹</button><strong class="calendar-month"></strong><button type="button" class="calendar-step" data-step="1" aria-label="Mes siguiente">›</button></div>
+                <div class="calendar-weekdays" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                <div class="calendar-days"></div>
+                <div class="calendar-footer"><button type="button" class="calendar-today">Ir a hoy</button><button type="button" class="calendar-close">Listo</button></div>
+              </div>
+            </div>
+          </div>
+          <div class="movement-field">
+            <label for="marca">Marca</label>
+            <select id="marca" class="brand-select"><option value="">Todas las marcas</option></select>
+          </div>
+          <div class="movement-field movement-search">
+            <label for="producto">Buscar producto</label>
+            <div class="search-control"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="producto" type="search" placeholder="Nombre, color, talla o código" autocomplete="off"></div>
+          </div>
+          <div class="filter-actions">
+            <button id="btnResetFilters" class="btn btn-secondary" type="button">Restablecer</button>
+            <button id="btnFiltrar" class="btn btn-primary" type="button"><span aria-hidden="true">⌕</span> Aplicar filtros</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="movementsStatus" class="movements-status" role="status" aria-live="polite"></div>
+
+      <section class="movement-summary" aria-label="Resumen del periodo">
+        <article class="summary-card sales-card"><div class="summary-label"><i class="summary-icon" aria-hidden="true">↗</i><span>Ventas</span></div><strong id="totalVentas">—</strong><small id="cantidadVentas">Cargando…</small></article>
+        <article class="summary-card purchases-card"><div class="summary-label"><i class="summary-icon" aria-hidden="true">↙</i><span>Compras estimadas</span></div><strong id="totalCompras">—</strong><small id="cantidadCompras">Cargando…</small></article>
+        <article class="summary-card units-card"><div class="summary-label"><i class="summary-icon" aria-hidden="true">▦</i><span>Unidades vendidas</span></div><strong id="unidadesVendidas">—</strong><small>En el periodo seleccionado</small></article>
+        <article class="summary-card margin-card"><div class="summary-label"><i class="summary-icon" aria-hidden="true">◇</i><span>Utilidad bruta estimada</span></div><strong id="utilidadEstimada">—</strong><small>Ventas menos costo de compra registrado</small></article>
+      </section>
+
+      <section class="movement-panel trend-panel" aria-labelledby="trendHeading">
+        <div class="panel-heading">
+          <div><span class="panel-kicker">TENDENCIA</span><h2 id="trendHeading">Ventas y compras por mes</h2><p id="trendSubtitle">Comparativo del periodo seleccionado</p></div>
+          <div class="trend-legend"><span><i class="legend-dot sales-dot"></i>Ventas</span><span><i class="legend-dot purchases-dot"></i>Compras estimadas</span></div>
+        </div>
+        <div class="trend-chart-viewport"><div id="trendChart" class="trend-chart" aria-label="Comparativo mensual de ventas y compras"></div></div>
+        <div id="chartTooltip" class="chart-tooltip" role="tooltip" hidden></div>
+      </section>
+
+      <section class="movement-panel product-panel" aria-labelledby="productHeading">
+        <div class="panel-heading">
+          <div><span class="panel-kicker">TOP 10</span><h2 id="productHeading">Actividad por producto</h2><p>Selecciona un producto para ver sus movimientos detallados.</p></div>
+          <span id="productCount" class="panel-count">—</span>
+        </div>
+        <p class="table-scroll-hint">Desliza la tabla hacia los lados para ver todas las columnas.</p>
+        <div class="product-table-wrap">
+          <table class="movement-table product-table">
+            <thead><tr><th>Producto</th><th>Marca</th><th>Unidades vendidas</th><th>Ventas</th><th>Unidades compradas</th><th>Compras estimadas</th></tr></thead>
+            <tbody id="productRows"></tbody>
+          </table>
+          <div id="emptyProducts" class="empty-movements" hidden>No hay productos para este periodo.</div>
+        </div>
+      </section>
+
+      <section class="movement-panel history-panel" aria-labelledby="historyHeading">
+        <div class="history-heading">
+          <div><span class="panel-kicker">REGISTRO</span><h2 id="historyHeading">Detalle de movimientos</h2><p id="resultCount">Cargando movimientos…</p></div>
+          <div class="history-tools">
+            <div class="movement-tabs" role="tablist" aria-label="Tipo de movimiento">
+              <button type="button" class="movement-tab is-active" data-type="TODOS" role="tab" aria-selected="true">Todos</button>
+              <button type="button" class="movement-tab" data-type="SALIDA" role="tab" aria-selected="false">Ventas</button>
+              <button type="button" class="movement-tab" data-type="ENTRADA" role="tab" aria-selected="false">Compras</button>
+            </div>
+            <button class="btn btn-secondary compact-export" id="btnExportarCompact" type="button" title="Descargar archivo Excel" aria-label="Descargar archivo Excel"><span aria-hidden="true">↓</span> Excel</button>
+          </div>
+        </div>
+        <p class="table-scroll-hint">Desliza la tabla hacia los lados para ver todas las columnas.</p>
+        <div class="movement-table-wrap">
+          <table class="movement-table">
+            <thead><tr><th>Fecha</th><th>Tipo</th><th>Producto / presentación</th><th>Marca</th><th>Cantidad</th><th>Precio unitario</th><th>Total</th><th>Utilidad est.</th><th>Stock final</th></tr></thead>
+            <tbody id="movementRows"></tbody>
+          </table>
+          <div id="emptyMovements" class="empty-movements" hidden>No hay movimientos con estos filtros.</div>
+        </div>
+        <div class="movement-pagination">
+          <div class="pagination-meta">
+            <label class="page-size-control" for="pageSizeSelect">Filas
+              <select id="pageSizeSelect" class="brand-select" aria-label="Filas por página">
+                <option value="5">5</option><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option><option value="25">25</option><option value="30">30</option><option value="35">35</option><option value="40">40</option><option value="45">45</option><option value="50">50</option>
+              </select>
+            </label>
+            <span id="pageLabel" aria-live="polite">Página 1</span>
+          </div>
+          <nav class="page-navigation" aria-label="Navegación de movimientos">
+            <button id="btnFirst" class="btn btn-secondary page-nav-edge" type="button" aria-label="Primera página" title="Primera página" disabled>«</button>
+            <button id="btnPrevious" class="btn btn-secondary page-nav-edge" type="button" aria-label="Página anterior" title="Página anterior" disabled>‹</button>
+            <div id="pageNumbers" class="page-numbers" aria-label="Páginas"></div>
+            <button id="btnNext" class="btn btn-secondary page-nav-edge" type="button" aria-label="Página siguiente" title="Página siguiente" disabled>›</button>
+            <button id="btnLast" class="btn btn-secondary page-nav-edge" type="button" aria-label="Última página" title="Última página" disabled>»</button>
+          </nav>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<div id="loadingOverlay" class="loading-overlay" aria-hidden="true"><div class="loading-box"><div class="spinner" aria-hidden="true"></div><div>Cargando movimientos…</div></div></div>
+<script src="./config.js"></script>
+<script src="./theme.js"></script>
+<script src="./ui.js"></script>
+<script src="./encrypted-transport.js?v=service-token-only-3"></script>
+<script src="./excel-export.js?v=xlsx-1"></script>
+<script src="./auth.js?v=role-aggregation-1"></script>
+<script src="./movimientos.js?v=movement-tooltip-series-2"></script>
+<script>
+  (() => {
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const button = document.getElementById('btnHamburger');
+    const close = () => { sidebar.classList.remove('is-open'); backdrop.classList.remove('is-open'); button.setAttribute('aria-expanded', 'false'); };
+    button.addEventListener('click', () => {
+      const open = !sidebar.classList.contains('is-open');
+      sidebar.classList.toggle('is-open', open); backdrop.classList.toggle('is-open', open); button.setAttribute('aria-expanded', String(open));
+    });
+    backdrop.addEventListener('click', close);
+    sidebar.querySelectorAll('.nav-link').forEach(link => link.addEventListener('click', close));
+  })();
+</script>
+</body>
+</html>

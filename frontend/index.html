@@ -55,15 +55,54 @@
 
     <div class="auth-footer">
       <a href="./recuperar.html">¿Olvidaste tu contraseña?</a>
+      <button type="button" id="btnDemoAccess" class="btn btn-secondary btn-block demo-access-trigger" hidden>
+        SOLICITAR ACCESO DEMO
+      </button>
     </div>
   </div>
 </main>
+
+<dialog id="demoAccessDialog" class="demo-dialog" aria-labelledby="demoDialogTitle">
+  <div class="demo-dialog-card">
+    <button type="button" id="btnCloseDemoDialog" class="demo-dialog-close" aria-label="Cerrar">×</button>
+    <section id="demoRequestView">
+      <p class="demo-kicker">ENTORNO DE PRUEBA</p>
+      <h2 id="demoDialogTitle">Solicitar acceso demo</h2>
+      <p class="demo-dialog-copy">Se creará una cuenta con permisos de administrador. En este ambiente puedes crear, editar y borrar información para probar las funciones.</p>
+      <form id="demoAccessForm" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="demoUsername">Usuario</label>
+          <input class="input" type="text" id="demoUsername" autocomplete="username" minlength="3" maxlength="50" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="demoPassword">Contraseña</label>
+          <input class="input" type="password" id="demoPassword" autocomplete="new-password" minlength="12" maxlength="128" required>
+          <small class="pw-hint">Usa al menos 12 caracteres.</small>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="demoPasswordConfirm">Confirmar contraseña</label>
+          <input class="input" type="password" id="demoPasswordConfirm" autocomplete="new-password" minlength="12" maxlength="128" required>
+        </div>
+        <div id="demoAccessError" class="auth-alert" role="alert" aria-live="assertive" hidden></div>
+        <button type="submit" id="btnCreateDemo" class="btn btn-primary btn-block btn-lg">Crear acceso demo</button>
+      </form>
+    </section>
+    <section id="demoSuccessView" hidden>
+      <p class="demo-kicker">ACCESO CREADO</p>
+      <h2>Ya puedes probar Inventorio</h2>
+      <p class="demo-dialog-copy">Este es un ambiente demo: puedes hacer cambios y deshacerlos para explorar el sistema. No ingreses datos reales o sensibles; la información de prueba puede restablecerse.</p>
+      <button type="button" id="btnLoginDemo" class="btn btn-primary btn-block btn-lg">Entrar a la demo</button>
+    </section>
+  </div>
+</dialog>
 
 <p class="auth-copy">© 2026 Dotaciones Zambrano · Desarrollado por Jhonatan Zambrano</p>
 
 <script src="./config.js"></script>
 <script src="./theme.js"></script>
 <script src="./ui.js"></script>
+<script src="./encrypted-transport.js?v=service-token-only-3"></script>
+<script src="./auth.js?v=role-aggregation-1"></script>
 <script>
   const MAX_INTENTOS = 3;
   const attemptKey = 'login_attempts';
@@ -78,6 +117,11 @@
   const errorBox = document.getElementById('loginError');
   const attemptsMsg = document.getElementById('attempts');
   const toggleEye = document.getElementById('toggleEye');
+  const demoDialog = document.getElementById('demoAccessDialog');
+  const demoForm = document.getElementById('demoAccessForm');
+  const demoError = document.getElementById('demoAccessError');
+  const demoSubmit = document.getElementById('btnCreateDemo');
+  const demoSubmitLabel = demoSubmit.textContent;
 
   toggleEye.addEventListener('click', () => {
     const isPwd = inputPass.type === 'password';
@@ -114,9 +158,71 @@
     login();
   });
 
+  const btnDemoAccess = document.getElementById('btnDemoAccess');
+  fetch('/DemoAccessStatus', { cache: 'no-store' })
+    .then(response => response.json())
+    .then(status => { btnDemoAccess.hidden = status.enabled !== true; })
+    .catch(() => { btnDemoAccess.hidden = true; });
+
+  btnDemoAccess.addEventListener('click', () => demoDialog.showModal());
+  document.getElementById('btnCloseDemoDialog').addEventListener('click', () => demoDialog.close());
+  demoDialog.addEventListener('click', event => {
+    if (event.target === demoDialog) demoDialog.close();
+  });
+  demoForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    demoError.hidden = true;
+    const usuario = document.getElementById('demoUsername').value.trim();
+    const password = document.getElementById('demoPassword').value;
+    const confirm = document.getElementById('demoPasswordConfirm').value;
+    if (!/^[\p{L}\p{N}._-]{3,50}$/u.test(usuario)) {
+      demoError.textContent = 'El usuario debe tener entre 3 y 50 caracteres (letras, números, punto, guion o guion bajo).';
+      demoError.hidden = false;
+      return;
+    }
+    if (password.length < 12 || password.length > 128) {
+      demoError.textContent = 'La contraseña debe tener entre 12 y 128 caracteres.';
+      demoError.hidden = false;
+      return;
+    }
+    if (password !== confirm) {
+      demoError.textContent = 'Las contraseñas no coinciden.';
+      demoError.hidden = false;
+      return;
+    }
+    demoSubmit.disabled = true;
+    demoSubmit.textContent = 'Creando acceso…';
+    try {
+      const response = await fetch('/DemoAccess', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ usuario, password })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.message || result.error || 'No se pudo crear el acceso demo.');
+      document.getElementById('demoRequestView').hidden = true;
+      document.getElementById('demoSuccessView').hidden = false;
+      inputUser.value = usuario;
+      inputPass.value = password;
+      document.getElementById('btnLoginDemo').focus();
+      demoForm.reset();
+    } catch (error) {
+      demoError.textContent = error.message || 'Error de conexión al solicitar acceso.';
+      demoError.hidden = false;
+    } finally {
+      demoSubmit.disabled = false;
+      demoSubmit.textContent = demoSubmitLabel;
+    }
+  });
+  document.getElementById('btnLoginDemo').addEventListener('click', () => {
+    demoDialog.close();
+    login();
+  });
+
   function login() {
     const usuario = inputUser.value.trim();
-    const password = inputPass.value.trim();
+    const password = inputPass.value;
     const attempts = Number(sessionStorage.getItem(attemptKey) || '0');
 
     clearError();
@@ -159,6 +265,12 @@
         return;
       }
 
+      if (!res.accessToken || !Array.isArray(res.roleIds)) {
+        showError('El servidor no devolvió una sesión válida');
+        setLoading(false);
+        return;
+      }
+      window.authClient.setSession(res.accessToken, res.roleIds);
       sessionStorage.removeItem(attemptKey);
       attemptsMsg.textContent = '';
       showToast('Acceso correcto', 'success');

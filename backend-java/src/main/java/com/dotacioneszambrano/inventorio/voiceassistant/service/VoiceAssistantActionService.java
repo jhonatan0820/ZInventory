@@ -23,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -768,8 +769,24 @@ public class VoiceAssistantActionService {
     }
 
     public TurnResult handleTurn(JsonNode response, HttpSession session) {
+        return handleTurn(response, session, null);
+    }
+
+    public TurnResult handleTurn(JsonNode response, HttpSession session, Set<String> allowedOperations) {
         String operation = response.path("operation").asText("NONE").toUpperCase(Locale.ROOT);
+        if (allowedOperations != null && isWriteOperation(operation)
+                && !allowedOperations.contains(operation)) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "Tu rol no tiene permiso para realizar esa operación de inventario");
+        }
         JsonNode arguments = response.path("arguments");
+        if ("BULK_ADD".equals(operation) && allowedOperations != null
+                && (!arguments.path("products").isArray() || arguments.path("products").isEmpty()
+                || Set.of("colors", "sizes", "brands", "styles").stream()
+                .anyMatch(key -> arguments.path(key).isArray() && !arguments.path(key).isEmpty()))) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "Tu rol solo puede usar el lote para registrar productos");
+        }
         if ("CREATE_PRODUCT".equals(operation)
                 && !response.path("readyToConfirm").asBoolean()) {
             return TurnResult.message(response.path("message").asText());
@@ -835,8 +852,15 @@ public class VoiceAssistantActionService {
         };
     }
 
+    private static boolean isWriteOperation(String operation) {
+        return Set.of("CREATE_PRODUCT", "ADD_CATEGORY", "ADD_COLOR", "ADD_SIZE", "BULK_ADD",
+                "RECEIVE_STOCK", "SELL_STOCK", "UPDATE_PRODUCT_NAME", "UPDATE_VARIANT_PRICE",
+                "HIDE_PRODUCT", "HIDE_VARIANT").contains(operation);
+    }
+
     @Transactional
-    public TurnResult handleToolCall(String functionName, JsonNode arguments, HttpSession session) {
+    public TurnResult handleToolCall(String functionName, JsonNode arguments, HttpSession session,
+                                     boolean allowProductHiding) {
         synchronized (session) {
             boolean pending = session.getAttribute(PENDING_ACTION) != null;
             boolean resolvingAction = "confirm_pending_action".equals(functionName)
@@ -876,7 +900,7 @@ public class VoiceAssistantActionService {
             }
         }
         if ("confirm_pending_action".equals(functionName)) {
-            return confirmPendingActionByVoice(session);
+            return confirmPendingActionByVoice(session, allowProductHiding);
         }
         if ("cancel_pending_action".equals(functionName)) {
             synchronized (session) {
@@ -931,9 +955,10 @@ public class VoiceAssistantActionService {
         return handleTurn(response, session);
     }
 
-    public TurnResult confirmPendingActionByVoice(HttpSession session) {
+    public TurnResult confirmPendingActionByVoice(HttpSession session, boolean allowProductHiding) {
         synchronized (session) {
             PendingAction pending = getPending(session);
+            ensureRoleCanConfirm(pending, allowProductHiding);
             execute(pending);
             session.removeAttribute(PENDING_ACTION);
             return TurnResult.message("Confirmado por voz. Cambio aplicado: " + pending.summary());
@@ -978,16 +1003,40 @@ public class VoiceAssistantActionService {
     }
 
     @Transactional
-    public String confirm(String actionId, HttpSession session) {
+    public String confirm(String actionId, HttpSession session, boolean allowProductHiding) {
         synchronized (session) {
             PendingAction pending = getPending(session);
             if (actionId == null || !pending.id().equals(actionId)) {
                 throw new ApiException(HttpStatus.CONFLICT,
                         "La confirmación no corresponde al cambio pendiente");
             }
+            ensureRoleCanConfirm(pending, allowProductHiding);
             execute(pending);
             session.removeAttribute(PENDING_ACTION);
             return pending.summary();
+        }
+    }
+
+    public void ensureRoleCanConfirmPendingAction(HttpSession session, boolean administrator,
+                                                   Set<String> allowedOperations) {
+        if (administrator) return;
+        synchronized (session) {
+            Object value = session.getAttribute(PENDING_ACTION);
+            if (value instanceof PendingAction pending) {
+                if (allowedOperations == null || !allowedOperations.contains(pending.operation())) {
+                    throw new ApiException(HttpStatus.FORBIDDEN,
+                            "Tu rol no tiene permiso para confirmar esta operación");
+                }
+            }
+        }
+    }
+
+    private static void ensureRoleCanConfirm(PendingAction pending, boolean allowProductHiding) {
+        if (!allowProductHiding
+                && ("HIDE_PRODUCT".equals(pending.operation())
+                || "HIDE_VARIANT".equals(pending.operation()))) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "Tu rol no puede eliminar ni ocultar productos o variantes");
         }
     }
 
